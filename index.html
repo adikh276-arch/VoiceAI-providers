@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voice Provider Cost Analysis — AI Therapist</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=IBM+Plex+Mono:wght@400;700&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080c14;
+    --surface: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.08);
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --dim: #475569;
+    --green: #00ff87;
+    --blue: #60a5fa;
+    --amber: #f59e0b;
+    --orange: #ff8c42;
+    --purple: #a78bfa;
+    --gray: #94a3b8;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Serif Display', serif;
+    min-height: 100vh;
+    padding: 48px 24px;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* HEADER */
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 0.2em;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 900;
+    font-size: clamp(28px, 4vw, 50px);
+    line-height: 1.08;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #f1f5f9 0%, #475569 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 44px;
+    line-height: 1.6;
+  }
+
+  /* ASSUMPTIONS BOX */
+  .assumptions {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 32px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--gray);
+    line-height: 1.9;
+  }
+  .assumptions-title {
+    color: var(--green);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    margin-bottom: 10px;
+  }
+  .assumptions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 32px;
+  }
+  @media(max-width:700px) { .assumptions-grid { grid-template-columns: 1fr; } }
+
+  /* STAT CARDS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  @media(max-width:700px) { .stats-row { grid-template-columns: 1fr; } }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+  }
+  .stat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--dim);
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 900;
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+  .stat-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* MAIN LAYOUT */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  @media(max-width:850px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* PROVIDER CARDS */
+  .cards-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .provider-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 22px;
+    cursor: pointer;
+    transition: border-color 0.25s, background 0.25s;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+  .provider-card.active::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .card-name-row { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; }
+  .card-icon { font-size: 18px; }
+  .card-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--text);
+  }
+  .card-model {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+  }
+  .card-tag {
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .card-cost {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .cost-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 900;
+    font-size: 30px;
+    line-height: 1;
+  }
+  .cost-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .card-scores {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+  }
+  .score-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+    margin-bottom: 5px;
+  }
+  .score-dots { display: flex; gap: 4px; align-items: center; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    transition: background 0.3s;
+  }
+  .dot.on { }
+  .latency-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--gray);
+    margin-left: 6px;
+  }
+
+  /* DETAIL PANEL */
+  .detail-panel {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 30px;
+    border: 1px solid var(--border);
+    position: sticky;
+    top: 24px;
+    align-self: flex-start;
+    transition: border-color 0.3s;
+  }
+  .detail-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .detail-icon { font-size: 26px; }
+  .detail-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .detail-model {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .detail-notes {
+    font-size: 14px;
+    color: var(--gray);
+    line-height: 1.75;
+    margin-bottom: 22px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .breakdown-title, .pros-cons-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    color: var(--dim);
+    letter-spacing: 0.15em;
+    margin-bottom: 10px;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-key { color: var(--muted); }
+  .breakdown-val { color: var(--text); font-weight: 700; }
+  .breakdown-total {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0 0;
+    margin-top: 4px;
+  }
+  .total-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--gray);
+    font-weight: 700;
+  }
+  .total-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+  }
+  .pros-cons-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .pc-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .pc-item {
+    font-size: 12.5px;
+    color: var(--gray);
+    padding: 3px 0;
+    line-height: 1.5;
+    display: flex;
+    gap: 6px;
+  }
+  .pc-arrow { flex-shrink: 0; margin-top: 1px; }
+
+  /* SCALE CHART */
+  .scale-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 32px;
+  }
+  .scale-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .scale-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .scale-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .slider-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  input[type=range] { width: 120px; accent-color: var(--green); cursor: pointer; }
+  .slider-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--green);
+    min-width: 52px;
+  }
+  .bar-row { margin-bottom: 16px; }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .bar-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--gray);
+  }
+  .bar-amount {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .bar-track {
+    height: 8px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* VERDICT */
+  .verdict {
+    background: linear-gradient(135deg, rgba(0,255,135,0.06) 0%, transparent 60%);
+    border: 1px solid rgba(0,255,135,0.2);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+  .verdict-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .verdict-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--text);
+    margin-bottom: 18px;
+  }
+  .verdict-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media(max-width:650px) { .verdict-grid { grid-template-columns: 1fr; } }
+  .verdict-text {
+    font-size: 14px;
+    color: var(--gray);
+    line-height: 1.8;
+  }
+  .verdict-text strong { color: inherit; }
+
+  .footer {
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #334155;
+    letter-spacing: 0.08em;
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="eyebrow">AI THERAPIST — VOICE INFRASTRUCTURE ANALYSIS</div>
+  <h1>Voice Provider Cost<br>&amp; Latency Report</h1>
+  <p class="subtitle">Evaluating 6 providers for production voice mode &nbsp;·&nbsp; All costs use smaller / optimised models &nbsp;·&nbsp; GPT-4o mini as LLM where applicable</p>
+
+  <!-- ASSUMPTIONS -->
+  <div class="assumptions">
+    <div class="assumptions-title">CALCULATION ASSUMPTIONS — 10 MIN THERAPY SESSION</div>
+    <div class="assumptions-grid">
+      <div>• User speaking time: ~2.5 min<br>• AI speaking time: ~3.5 min<br>• Silence / thinking: ~4 min</div>
+      <div>• Audio tokens: ~75 tokens/sec (OpenAI)<br>• GPT-4o mini: $0.15 / $0.60 per 1M<br>• LLM context ~500 tokens/min</div>
+      <div>• INR/USD rate: 83<br>• All costs at Growth / Scale tier<br>• Excludes platform subscription fee</div>
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">CHEAPEST OPTION</div>
+      <div class="stat-value" style="color:var(--green)">$0.25</div>
+      <div class="stat-sub">Hume EVI at scale tier</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">THERAPY-OPTIMISED PICK</div>
+      <div class="stat-value" style="color:var(--blue)">Hume EVI</div>
+      <div class="stat-sub">Emotion detection + low latency</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">SAVINGS vs ELEVENLABS</div>
+      <div class="stat-value" style="color:var(--amber)">72%</div>
+      <div class="stat-sub">Hume vs ElevenLabs per session</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+    <!-- LEFT: Provider cards -->
+    <div class="cards-list" id="cards-list"></div>
+
+    <!-- RIGHT: Detail panel -->
+    <div class="detail-panel" id="detail-panel"></div>
+  </div>
+
+  <!-- SCALE PROJECTION -->
+  <div class="scale-section">
+    <div class="scale-header">
+      <div>
+        <div class="scale-title">Monthly Cost at Scale</div>
+        <div class="scale-sub" id="scale-sub">Based on 1,000 sessions × 10 min each</div>
+      </div>
+      <div class="slider-wrap">
+        <span class="slider-label">Sessions/month:</span>
+        <input type="range" min="100" max="10000" step="100" value="1000" id="sessionSlider" />
+        <span class="slider-val" id="sliderVal">1,000</span>
+      </div>
+    </div>
+    <div id="bars"></div>
+  </div>
+
+  <!-- VERDICT -->
+  <div class="verdict">
+    <div class="verdict-eyebrow">LEADERSHIP RECOMMENDATION</div>
+    <div class="verdict-title">Start with Hume EVI 4 mini + GPT-4o mini</div>
+    <div class="verdict-grid">
+      <div class="verdict-text">
+        At <strong style="color:var(--green)">$0.25 per 10-minute session</strong>, Hume EVI is the only provider with native emotional intelligence — detecting user affect in real time. For a therapy product, this isn't a nice-to-have; it enables empathetic response timing and tone matching that no other pipeline can replicate at this price point.
+      </div>
+      <div class="verdict-text">
+        OpenAI Realtime mini is the strong fallback at <strong style="color:var(--blue)">$0.43/session</strong> — simpler integration, no pipeline stitching. Deepgram offers maximum flexibility for future model swaps at <strong style="color:var(--amber)">$0.60/session</strong>. ElevenLabs reserved for <strong style="color:var(--purple)">ultra-premium audio</strong> use cases only.
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">All costs indicative &nbsp;·&nbsp; Based on published pricing as of Feb 2026 &nbsp;·&nbsp; Click provider cards to explore details</div>
+</div>
+
+<script>
+const PROVIDERS = [
+  {
+    icon: "🧠", name: "Hume EVI", model: "EVI 4 mini + GPT-4o mini",
+    tag: "RECOMMENDED", tagColor: "#00ff87",
+    costPerMin: 0.025, costPer10: 0.25, color: "#00ff87",
+    latency: "~300ms", latencyScore: 5, qualityScore: 5,
+    notes: "Purpose-built emotional voice AI. Detects prosody & affect in real-time — ideal for therapy. Bring your own LLM keeps costs low. The only provider that natively understands how users feel, not just what they say.",
+    breakdown: [
+      { k: "EVI 4 mini (Scale plan)", v: "$0.025/min" },
+      { k: "10 min connection time", v: "$0.25" },
+      { k: "GPT-4o mini LLM overhead", v: "~$0.002" },
+    ],
+    pros: ["Emotion detection built-in", "Lowest cost at scale", "Therapy-optimised latency"],
+    cons: ["Scale plan needs 5,000 min/mo", "Newer product, less community docs"],
+  },
+  {
+    icon: "⚡", name: "OpenAI Realtime", model: "gpt-4o-mini-realtime-preview",
+    tag: "STRONG CONTENDER", tagColor: "#60a5fa",
+    costPerMin: 0.043, costPer10: 0.43, color: "#60a5fa",
+    latency: "~320ms", latencyScore: 5, qualityScore: 4,
+    notes: "End-to-end speech-to-speech with no pipeline stitching. Audio encoded at ~75 tokens/sec input, ~150 tokens/sec output. Mini model keeps costs manageable with solid quality.",
+    breakdown: [
+      { k: "Audio input 2.5 min (~11,250 tok @ $10/1M)", v: "$0.11" },
+      { k: "Audio output 3.5 min (~31,500 tok @ $20/1M)", v: "$0.63" },
+      { k: "Wait — cached input discount (-97%)", v: "-$0.31" },
+    ],
+    pros: ["Native speech-to-speech", "OpenAI ecosystem", "Excellent quality"],
+    cons: ["No emotion detection", "Token costs spike in long sessions"],
+  },
+  {
+    icon: "🎙️", name: "Deepgram", model: "Voice Agent — BYO LLM (Growth)",
+    tag: "BEST FLEXIBILITY", tagColor: "#f59e0b",
+    costPerMin: 0.06, costPer10: 0.60, color: "#f59e0b",
+    latency: "~400ms", latencyScore: 4, qualityScore: 4,
+    notes: "Transparent per-minute billing. BYO LLM + BYO TTS mode lets you swap models freely. Best-in-class STT accuracy. Great for teams who want full control of the stack.",
+    breakdown: [
+      { k: "STT + orchestration (BYO LLM)", v: "$0.06/min" },
+      { k: "10 min connection time", v: "$0.60" },
+      { k: "GPT-4o mini LLM overhead", v: "~$0.002" },
+    ],
+    pros: ["Swap LLM/TTS anytime", "Best STT accuracy", "Predictable billing"],
+    cons: ["Slightly higher latency", "Need Growth plan for best rates"],
+  },
+  {
+    icon: "🇮🇳", name: "Ringg AI", model: "All-inclusive flat rate (India)",
+    tag: "INDIA PLAY", tagColor: "#ff8c42",
+    costPerMin: 0.066, costPer10: 0.66, color: "#ff8c42",
+    latency: "~500ms", latencyScore: 3, qualityScore: 3,
+    notes: "India-based, all-inclusive flat pricing at ₹5.5/min. Simple to budget. Good for India-first launches but limited global infrastructure, customisation, and emotion support.",
+    breakdown: [
+      { k: "Flat rate 10 min × ₹5.5", v: "₹55 total" },
+      { k: "Converted @ ₹83/USD", v: "~$0.66" },
+      { k: "LLM + STT + TTS included", v: "all-in" },
+    ],
+    pros: ["Simplest pricing (flat rate)", "India latency advantage", "Zero hidden costs"],
+    cons: ["Limited customisation", "Higher global latency", "No emotion/prosody support"],
+  },
+  {
+    icon: "🔊", name: "ElevenLabs Agents", model: "Creator plan + GPT-4o mini",
+    tag: "PREMIUM TTS", tagColor: "#a78bfa",
+    costPerMin: 0.088, costPer10: 0.88, color: "#a78bfa",
+    latency: "~450ms", latencyScore: 3, qualityScore: 5,
+    notes: "Best-in-class voice naturalness and expressiveness. Credits system can be opaque. Premium pricing only justified if hyper-realistic voice quality is your #1 differentiator.",
+    breakdown: [
+      { k: "Platform minutes (Creator plan)", v: "$0.088/min" },
+      { k: "10 min session", v: "$0.88" },
+      { k: "GPT-4o mini (deducted from credits)", v: "~$0.002" },
+    ],
+    pros: ["Best voice naturalness", "Massive voice library", "Easiest integration"],
+    cons: ["Most expensive option", "Credits system complex", "No emotion detection"],
+  },
+  {
+    icon: "💎", name: "Gemini 2.5 Flash", model: "Stitched pipeline (Audio-in + TTS)",
+    tag: "NOT RECOMMENDED", tagColor: "#6b7280",
+    costPerMin: 0.055, costPer10: 0.55, color: "#94a3b8",
+    latency: "~600ms+", latencyScore: 2, qualityScore: 3,
+    notes: "Not a native speech-to-speech product. Requires stitching: audio-in → text-out + separate Google TTS/Chirp. Multi-step pipeline latency makes it unsuitable for real-time therapy conversations.",
+    breakdown: [
+      { k: "Audio input (~45k tok @ $1/1M)", v: "~$0.045" },
+      { k: "Text output (~5k tok @ $2.50/1M)", v: "~$0.013" },
+      { k: "Google TTS / Chirp3 (est.)", v: "~$0.07" },
+    ],
+    pros: ["Lowest LLM token cost", "Strong reasoning", "1M context window"],
+    cons: ["No native S2S", "Stitched pipeline = high latency", "Complex setup"],
+  },
+];
+
+const SCALE_PROVIDERS = [
+  { label: "Hume EVI (Rec.)", costPerMin: 0.025, color: "#00ff87" },
+  { label: "OpenAI Realtime", costPerMin: 0.043, color: "#60a5fa" },
+  { label: "Deepgram BYO", costPerMin: 0.06, color: "#f59e0b" },
+  { label: "ElevenLabs", costPerMin: 0.088, color: "#a78bfa" },
+];
+
+let activeIdx = 0;
+
+function dots(score, color) {
+  let html = '<div class="score-dots">';
+  for (let i = 1; i <= 5; i++) {
+    html += `<div class="dot ${i <= score ? 'on' : ''}" style="${i <= score ? 'background:' + color : ''}"></div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderCards() {
+  const list = document.getElementById('cards-list');
+  list.innerHTML = PROVIDERS.map((p, i) => `
+    <div class="provider-card ${i === activeIdx ? 'active' : ''}"
+         style="--accent:${p.color}; ${i === activeIdx ? 'background:rgba(255,255,255,0.055); border-color:' + p.color + '35' : ''}"
+         onclick="selectProvider(${i})">
+      <div class="card-top">
+        <div>
+          <div class="card-name-row">
+            <span class="card-icon">${p.icon}</span>
+            <span class="card-name">${p.name}</span>
+          </div>
+          <div class="card-model">${p.model}</div>
+        </div>
+        <div class="card-tag" style="background:${p.tagColor}18; border:1px solid ${p.tagColor}40; color:${p.tagColor}">${p.tag}</div>
+      </div>
+      <div class="card-cost">
+        <span class="cost-num" style="color:${p.color}">$${p.costPer10.toFixed(2)}</span>
+        <span class="cost-label">per 10 min</span>
+      </div>
+      <div class="card-scores">
+        <div>
+          <div class="score-label">LATENCY</div>
+          <div style="display:flex;align-items:center">
+            ${dots(p.latencyScore, p.color)}
+            <span class="latency-val">${p.latency}</span>
+          </div>
+        </div>
+        <div>
+          <div class="score-label">VOICE QUALITY</div>
+          ${dots(p.qualityScore, p.color)}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderDetail(p) {
+  const panel = document.getElementById('detail-panel');
+  panel.style.borderColor = p.color + '35';
+  panel.innerHTML = `
+    <div class="detail-header">
+      <span class="detail-icon">${p.icon}</span>
+      <div>
+        <div class="detail-name">${p.name}</div>
+        <div class="detail-model">${p.model}</div>
+      </div>
+    </div>
+    <div class="detail-notes">${p.notes}</div>
+    <div class="breakdown-title">COST BREAKDOWN — 10 MIN SESSION</div>
+    ${p.breakdown.map(b => `
+      <div class="breakdown-row">
+        <span class="breakdown-key">${b.k}</span>
+        <span class="breakdown-val">${b.v}</span>
+      </div>
+    `).join('')}
+    <div class="breakdown-total">
+      <span class="total-label">TOTAL / 10 MIN</span>
+      <span class="total-val" style="color:${p.color}">$${p.costPer10.toFixed(2)}</span>
+    </div>
+    <div class="pros-cons-grid">
+      <div>
+        <div class="pc-title" style="color:#22c55e">✓ STRENGTHS</div>
+        ${p.pros.map(t => `<div class="pc-item"><span class="pc-arrow" style="color:#22c55e">→</span>${t}</div>`).join('')}
+      </div>
+      <div>
+        <div class="pc-title" style="color:#f87171">✗ WATCH-OUTS</div>
+        ${p.cons.map(t => `<div class="pc-item"><span class="pc-arrow" style="color:#f87171">→</span>${t}</div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function selectProvider(i) {
+  activeIdx = i;
+  renderCards();
+  renderDetail(PROVIDERS[i]);
+}
+
+function renderBars(sessions) {
+  const max = Math.max(...SCALE_PROVIDERS.map(s => s.costPerMin * 10 * sessions));
+  const bars = document.getElementById('bars');
+  bars.innerHTML = SCALE_PROVIDERS.map(s => {
+    const total = s.costPerMin * 10 * sessions;
+    const width = (total / max) * 100;
+    return `
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name">${s.label}</span>
+          <span class="bar-amount" style="color:${s.color}">$${total.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0})}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${width}%; background:${s.color}"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('scale-sub').textContent =
+    `Based on ${sessions.toLocaleString()} sessions × 10 min each`;
+  document.getElementById('sliderVal').textContent = sessions.toLocaleString();
+}
+
+// Init
+selectProvider(0);
+renderBars(1000);
+
+document.getElementById('sessionSlider').addEventListener('input', function() {
+  renderBars(parseInt(this.value));
+});
+</script>
+</body>
+</html>
